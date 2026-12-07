@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS `myzendev.birthday.sent_marks` (
 
 ## Декомпозиция (каждая подзадача ≤ одной сессии)
 
-- [ ] 001.1 Ядро `birthday_bot/core.py`: типы `SheetRow/Selection`, строгий парсер
+- [x] 001.1 Ядро `birthday_bot/core.py`: типы `SheetRow/Selection`, строгий парсер
       `DD.MM.YYYY`, дедуп по `personKey`, выборка дня с правилом 29.02, сборка текста
       из шаблона. **TDD: сначала падающие тесты приёмки 1.** Самодостаточна: никаких
       внешних зависимостей. Критерии: приёмка 1, mypy strict чист.
