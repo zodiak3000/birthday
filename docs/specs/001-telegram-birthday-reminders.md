@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS `myzendev.birthday.sent_marks` (
       `DD.MM.YYYY`, дедуп по `personKey`, выборка дня с правилом 29.02, сборка текста
       из шаблона. **TDD: сначала падающие тесты приёмки 1.** Самодостаточна: никаких
       внешних зависимостей. Критерии: приёмка 1, mypy strict чист.
-- [ ] 001.2 BigQuery-слой `store.py` + `config.py`: SQL-константы (единственное место),
+- [x] 001.2 BigQuery-слой `store.py` + `config.py`: SQL-константы (единственное место),
       google-cloud-bigquery обёртки, fake-клиент для тестов, env-валидация Config.
       Критерии: приёмка 2; dry-run SQL на демо-датасете (команда в README).
 - [ ] 001.3 Telegram-слой `telegram.py` (httpx, Secret Manager) + `main.py` (OIDC-проверка,
