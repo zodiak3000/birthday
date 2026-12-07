@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Всегда-в-контексте документы проекта: держи их короткими (<100 строк каждый).
+  // Всё остальное (спеки, ADR, контракты) агент читает по необходимости.
+  "instructions": ["docs/conventions.md", "docs/architecture.md"],
+
+  // Глобальные правила, агенты, команды и скиллы приходят из ~/.config/opencode —
+  // здесь их не дублируй. Локальные переопределения — в .opencode/ этого проекта.
+
+  "watcher": {
+    "ignore": ["node_modules/**", "dist/**", ".next/**", "coverage/**", "playwright-report/**"]
+  }
+
+  // Проектные MCP (по мере надобности):
+  // "mcp": {
+  //   "servers": {
+  //     "playwright": { "type": "local", "command": ["npx", "@playwright/mcp@latest"] },
+  //     "postgres-readonly": { "type": "local", "command": ["npx", "-y", "@modelcontextprotocol/server-postgres", "postgresql://readonly@localhost:5432/app"] }
+  //   }
+  // }
+}

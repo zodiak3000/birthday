@@ -1,0 +1,18 @@
+# Хуки: правило, которое нельзя нарушить (ставится: pnpm add -D lefthook && npx lefthook install)
+pre-commit:
+  parallel: true
+  commands:
+    fmt:
+      glob: "*.{ts,tsx,js,json,md}"
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+    lint:
+      glob: "*.{ts,tsx,js}"
+      run: pnpm exec eslint {staged_files}
+
+pre-push:
+  commands:
+    typecheck:
+      run: make typecheck
+    tests:
+      run: make test

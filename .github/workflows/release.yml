@@ -1,0 +1,55 @@
+# Версионирование и деплой:
+#   merge в main  → автодеплой на staging + смоук
+#   тег v*        → production (GitHub Environment с required reviewers = ручное подтверждение)
+# Настрой в репо: Settings → Environments → staging / production (для production включи
+# required reviewers и защиту по тегам v*). Деплой-команды замени на свои (make deploy).
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: make build
+      # TODO: миграции staging (аддитивные!) и деплой:
+      # - run: make db-migrate
+      # - run: make deploy ENV=staging
+      - name: Smoke
+        run: make smoke URL=${{ vars.STAGING_URL }}
+
+  production:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production   # required reviewers → человек нажимает Approve
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: make build
+      # TODO: бэкап БД → миграции → деплой:
+      # - run: make db-backup
+      # - run: make db-migrate
+      # - run: make deploy ENV=production
+      - name: Smoke
+        run: make smoke URL=${{ vars.PRODUCTION_URL }}
+      # Откат: задеплой предыдущий тег (workflow_dispatch или ручной make deploy TAG=vX.Y.Z-1).
+      # Миграции обратимые (conventions.md), поэтому откат кода безопасен.
