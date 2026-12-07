@@ -1,52 +1,49 @@
 # Единая точка входа для человека, агента и CI.
 # Имена целей СТАНДАРТНЫЕ для всех проектов (агент знает их без объяснений).
-# Рецепты адаптируй под свой стек; имена не меняй.
+# Стек продукта — Python (ADR-0002); локально на Windows без make гоняй те же
+# команды напрямую: .venv/Scripts/python.exe -m pytest|ruff|mypy.
 
-PKG  ?= pnpm
+PY   ?= .venv/bin/python
 ARGS ?=
 URL  ?= http://localhost:3000
 
 .PHONY: setup start test test-e2e lint fmt typecheck check build db-up db-migrate db-reset smoke
 
 setup: ## зависимости + локальное окружение
-	$(PKG) install
-	cp -n .env.example .env 2>/dev/null || true
-	@echo "TODO: docker compose up -d db, миграции — если нужны"
+	python3 -m venv .venv
+	$(PY) -m pip install -r requirements-dev.txt
 
-start: ## локальный запуск
-	$(PKG) dev
+start: ## локального сервера нет — бот живёт в Cloud Functions (SPEC-001 001.4)
+	@echo "n/a: запуск — gcloud functions call greeter (см. apps/greeter/README.md)"
 
-test: ## юнит+интеграция; точечно: make test ARGS="auth"
-	$(PKG) exec vitest run $(ARGS)
+test: ## юнит+интеграция; точечно: make test ARGS="core"
+	$(PY) -m pytest -k "$(ARGS)"
 
-test-e2e: ## браузерные e2e
-	$(PKG) exec playwright test $(ARGS)
+test-e2e: ## e2e — появится с деплоем (SPEC-001 001.4, стендовые curl-проверки)
+	@echo "n/a until 001.4"
 
 lint:
-	$(PKG) exec eslint .
+	$(PY) -m ruff check .
 
 fmt:
-	$(PKG) exec prettier --write .
+	$(PY) -m ruff format . && $(PY) -m ruff check --fix .
 
 typecheck:
-	$(PKG) exec tsc --noEmit
+	$(PY) -m mypy
 
 check: lint typecheck test ## ГЛАВНЫЙ ГЕЙТ — его гоняют агент, хуки и CI
 
-build:
-	$(PKG) build
+build: ## артефакт — исходники функции; бинарной сборки нет (упаковку делает gcloud)
+	@echo "ok: deploy packs sources directly (001.4)"
 
 db-up:
-	docker compose up -d db
+	@echo "n/a: хранилище — BigQuery (проект myzendev), локальной БД нет"
 
 db-migrate:
-	# TODO: замени на команду своих миграций (drizzle-kit migrate / prisma migrate deploy / ...)
-	$(PKG) db:migrate
+	@echo "n/a: DDL sent_marks — вручную по docs/specs/001-runbook-bigquery.md"
 
 db-reset: ## ТОЛЬКО локальная БД
-	docker compose down -v
-	docker compose up -d db
-	$(MAKE) db-migrate
+	@echo "n/a: BigQuery не сбрасывается этой целью (drop только по ADR + подтверждение)"
 
 smoke: ## смоук окружения: make smoke URL=https://staging.example.com
 	curl -fsS $(URL)/healthz

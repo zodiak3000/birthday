@@ -1,0 +1,18 @@
+[project]
+name = "birthday-greeter"
+version = "0.1.0"
+description = "Telegram birthday greeter (SPEC-001)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["apps/greeter/tests"]
+pythonpath = ["apps/greeter"]
+
+[tool.mypy]
+strict = true
+mypy_path = "apps/greeter"
+files = ["apps/greeter/birthday_bot", "apps/greeter/tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
