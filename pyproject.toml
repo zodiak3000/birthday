@@ -11,7 +11,7 @@ pythonpath = ["apps/greeter"]
 [tool.mypy]
 strict = true
 mypy_path = "apps/greeter"
-files = ["apps/greeter/birthday_bot", "apps/greeter/tests", "apps/greeter/main.py", "apps/greeter/wiring.py"]
+files = ["apps/greeter/main.py", "apps/greeter/tests"]
 
 [[tool.mypy.overrides]]
 module = ["google.*", "google_auth.*"]

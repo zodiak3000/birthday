@@ -58,34 +58,35 @@ Google-таблицу к BigQuery как connected sheet подключает в
 | 15 | Порядок «отправить/отметить» | Сначала sendMessage, потом INSERT sentMarks; Cloud Scheduler — без ретраев (1 попытка) | сначала отметка — при падении между шагами именинник молчит весь год; окном риска (упал после отправки, до вставки → редкий дубль при ручном повторе) пренебрегаем сознательно |
 | 16 | Команды бота /start /today | V1 без команд. Позже — отдельная вторая HTTP-функция на webhook Telegram | тянуть webhook в v1 — вдвое больше деплоя и поверхность отказа |
 | 17 | Текст | Шаблон в env; дефолт: `🎂 С днём рождения, {names}! Сегодня ваш день!` без возраста | возраст вслух — не все хотят |
+| 18 | Упрощение (владелец, 08.12) | Весь код — один `main.py`; токен бота — env-переменная `TELEGRAM_BOT_TOKEN` (без Secret Manager); доступ к функции — защитой платформы (`--no-allow-unauthenticated` + OIDC-токен Scheduler'а на уровне gcloud), проверки вызывающего в коде нет | прежнее: пакет birthday_bot с портами, Secret Manager, OIDC-верификация в коде — избыточны для личного бота; секреты в env видны в настройках функции — принятый риск |
 
 Архитектурное решение: docs/adr/0002-gcp-cloudfunctions-bigquery-python.md
 
 ## Затронутые модули и контракты
 
 Один отчуждаемый модуль-приложение `apps/greeter/` (ADR-0001: выбросить и переписать
-по контракту и тестам). Внутри — пакеты с чистыми границами; наружу торчит только
-точка входа функции.
+по контракту и тестам). **Упрощение 2026-12-08 (решение 18): весь код — один `main.py`.**
 
-| Модуль/пакет | Зачем | Публичный контракт (эскиз) |
+| Файл | Зачем | Контракт |
 |---|---|---|
-| `apps/greeter/main.py` | HTTP-точка входа Cloud Function | `handle(request) -> (body, code)` (Flask-вью); OIDC-проверка Scheduler'а fail-closed |
-| `apps/greeter/birthday_bot/core.py` | pure-логика без I/O | `select_birthday_people(rows: list[SheetRow], today: date) -> Selection(people, warnings)`; `build_greeting(people, template) -> str`; `person_key(full_name, birth) -> str` |
-| `apps/greeter/birthday_bot/store.py` | SQL к BigQuery | `fetch_people() -> list[SheetRow]`; `fetch_sent_keys(chat, date) -> set[str]`; `mark_sent(chat, keys, date)` |
-| `apps/greeter/birthday_bot/telegram.py` | Bot API | `send_message(chat_id, text)` (httpx, токен из Secret Manager) |
-| `apps/greeter/birthday_bot/config.py` | env/секреты | `Config.from_env()` — валидация при старте, падение при нехватке |
+| `apps/greeter/main.py` | всё: конфиг env → SQL к BigQuery → выборка именинников → sendMessage → sent_marks → точка входа | чистые: `parse_birth`, `is_birthday`, `person_key`, `greeting_text`; оркестация `process(today, cfg, bq: BqLike, send) -> (outcome, keys, warnings)`; `handle(request) -> (body, code)` |
+| `apps/greeter/tests/test_main.py` | спецификация поведения на фейковом BigQuery | — |
+| `apps/greeter/deploy.sh` | деплой GCP | — |
 
-- SQL-запросы живут в `store.py` (единственное место); имена таблиц — из env.
-- `core.py` не импортирует google/httpx — проверяется тестом на импорты (см. приёмку 4).
-- Контракт модуля для внешних: README `apps/greeter/README.md` (зачем, env-переменные,
-  схема sentMarks, как переписать).
+- SQL — в `process()`; таблица людей/отметок и колонки — из env (`Config.from_env`,
+  падение с полным списком недостающих переменных).
+- Граница BigQuery — структурный протокол `BqLike` (query/execute), telegram —
+  callable `send_telegram(token, chat_id, text)`; в тестах заменяются фейками.
+- Секретов в секретах нет: `TELEGRAM_BOT_TOKEN` — обычная env-переменная функции
+  (осознанный компромисс владельца; видна в настройках функции).
+- Контракт для внешних: README `apps/greeter/README.md`.
 
 ### Схема BigQuery
 
 Настройка подключения — в docs/specs/001-runbook-bigquery.md (проект `myzendev`, dataset
-`birthday`, внешняя таблица `people_sheet` поверх connected sheet, `sent_marks`).
-Фактические имена колонок connected sheet (транслит с русских заголовков) фиксирует
-шаг 4 runbook — функция обращается к ним через env.
+`birthday`, внешняя таблица `people_sheet` поверх листа Формы, `sent_marks`).
+Колонки зафиксированы (runbook, шаг 4): `FIO_COLUMN=string_field_1`,
+`BIRTH_COLUMN=string_field_7` — передаются через env.
 
 ```sql
 -- создаёт владелец по runbook (шаг 5)
@@ -114,8 +115,8 @@ CREATE TABLE IF NOT EXISTS `myzendev.birthday.sent_marks` (
    есть именинники → ровно один `send_message` и `mark_sent`; все уже в sent_keys →
    ни отправки, ни вставки; ошибка Telegram → HTTP 5xx, sentMarks НЕ записаны,
    в логе нет значения токена; пустая таблица → HTTP 204 без отправки.
-4. `make check` → зелёные линт (ruff), типы (mypy strict), все pytest; тест-аут
-   запрещает `core.py` импортировать `google.*`/`httpx`/`os.environ` (чистота ядра).
+4. `make check` → зелёные линт (ruff), типы (mypy strict), все pytest; google-пакеты
+   импортируются только лениво внутри `Bq` (тесты и импорт main.go идут без них).
 5. Стенд (вручную, staging): тестовый бот в тестовой группе, тестовая копия таблицы,
    dataset с sent_marks:
    `curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" <function-url>` →
@@ -133,8 +134,7 @@ CREATE TABLE IF NOT EXISTS `myzendev.birthday.sent_marks` (
   (доказательство red→green в PR); store/telegram — моки только внешних границ;
   точка входа — mock-композиция. Своя BigQuery в юнитах не нужна (её заменяет fake;
   реальный SQL проверяется приёмкой 5 и dry-run `bq query --dry_run`).
-- Прогон: `make test ARGS="core"` → `make test ARGS="store"` → `make test ARGS="greeter"`
-  → `make check`.
+- Прогон: `make test` (pytest, acceptance 1–3 в одном `test_main.py`) → `make check`.
 - Ручные/стендовые: сценарий приёмки 5 (curl → сообщение → curl → дубля нет → SQL),
   сценарий приёмки 6 (временный крон), скриншоты в PR.
 - Логи: `gcloud functions logs read greeter --limit 50` после сработки — JSON-строки,
