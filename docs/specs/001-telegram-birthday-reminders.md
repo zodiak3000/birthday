@@ -153,11 +153,14 @@ CREATE TABLE IF NOT EXISTS `myzendev.birthday.sent_marks` (
 - [x] 001.3 Telegram-слой `telegram.py` (httpx, Secret Manager) + `main.py` (OIDC-проверка,
       оркестрация send→mark, struct-логи JSON без секретов) + `requirements.txt`.
       Критерии: приёмки 3, 4.
-- [ ] 001.4 Деплой и стенд: `deploy.sh` (gcloud: SA с ролями `bigquery.user` +
+- [ ] 001.4 Деплой и стенд: **скриптуемая часть ГОТОВА** — `deploy.sh` (gcloud: SA с ролями
+      `bigquery.user` +
       `secretmanager.secretAccessor`, functions deploy, scheduler job 09:00 MSK
       Europe/Moscow, 0 ретраев, OIDC; создание `sent_marks`), `apps/greeter/README.md`
       (контракт модуля + runbook владельцу: подключение connected sheet, секреты),
       make-таргеты `deploy`/`test`. Критерии: приёмки 5, 6; скриншоты в PR.
+      ← ОСТАЛОСЬ: выполнить деплой и приёмки 5–6 человеку (нужны gcloud-сессия,
+      BOT_TOKEN, бот в группе) — запуск `make deploy` + команды из README.
 - [ ] (v2, вне этой спеки) Вторая HTTP-функция: webhook Telegram, команды `/start`,
       `/today` — отдельная спека 002.
 

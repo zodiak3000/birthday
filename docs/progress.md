@@ -17,11 +17,14 @@
   не течёт в str/repr ошибок — приёмка 3), greeter.py (оркестр: ровно одна отправка,
   идемпотентность, порядок send→mark, warning'и не прерывают день), main.py (точка
   входа handle→(body,code): 403 OIDC/204/200/502/500) + wiring.py (ленивые GCP-адалтеры,
-  OIDC fail-closed) + requirements функции. 53 теста зелёные, ruff+mypy strict чисты
-- В работе: —
-- Следующие шаги: 1) создать sent_marks (runbook шаг 5), если ещё нет; 2) 001.4 —
-  deploy.sh (gcloud SA+роли, functions deploy, scheduler 09:00 MSK 0 ретраев OIDC),
-  README-контракт модуля, стендовые приёмки 5–6 (curl→сообщение→curl→нет дубля; крон)
+  OIDC fail-closed) + requirements функции. 53 теста зелёные, ruff+mypy strict чисты.
+  **001.4 скриптуемая часть ГОТОВО**: deploy.sh (синтаксис проверен), README-контракт
+  модуля с runbook, make deploy, CI переведён на Python
+- В работе: приёмки 5–6 (боевой деплой) — требует действий человека
+- Следующие шаги: 1) человек: создать бота @BotFather, добавить в группу, узнать
+  TELEGRAM_CHAT_ID, затем из Cloud Shell: `BOT_TOKEN=... TELEGRAM_CHAT_ID=... make deploy`;
+  2) приёмки 5–6 из README (curl → сообщение → curl → нет дубля; scheduler run + логи);
+  3) риск легаси-people_sheet: если функция читает пусто — меры из README п.2
 - Риски / неизвестное: владелец подключил people_sheet легаси-синтаксисом (без
   соединения) — проверить при 001.4, что сервисный аккаунт ФУНКЦИИ тоже видит таблицу
   (иначе — шаринг таблицы на SA или миграция на BigLake-соединение, план в runbook шаг 3);
