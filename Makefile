@@ -7,7 +7,7 @@ PY   ?= .venv/bin/python
 ARGS ?=
 URL  ?= http://localhost:3000
 
-.PHONY: setup start test test-e2e lint fmt typecheck check build db-up db-migrate db-reset smoke
+.PHONY: setup start deploy test test-e2e lint fmt typecheck check build db-up db-migrate db-reset smoke
 
 setup: ## зависимости + локальное окружение
 	python3 -m venv .venv
@@ -15,6 +15,9 @@ setup: ## зависимости + локальное окружение
 
 start: ## локального сервера нет — бот живёт в Cloud Functions (SPEC-001 001.4)
 	@echo "n/a: запуск — gcloud functions call greeter (см. apps/greeter/README.md)"
+
+deploy: ## деплой в GCP из Cloud Shell/Linux (BOT_TOKEN и TELEGRAM_CHAT_ID в env)
+	bash apps/greeter/deploy.sh
 
 test: ## юнит+интеграция; точечно: make test ARGS="core"
 	$(PY) -m pytest -k "$(ARGS)"
