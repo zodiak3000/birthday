@@ -34,7 +34,10 @@ class TestBuildGreeting:
         assert text == "С ДР: Иван Иванов"
 
     def test_core_from_selection_end_to_end(self) -> None:
-        rows = [SheetRow(name="Иван Иванов", birth="29.10.1981"), SheetRow(name="Мария П.", birth="29.10.1990")]
+        rows = [
+            SheetRow(name="Иван Иванов", birth="29.10.1981"),
+            SheetRow(name="Мария П.", birth="29.10.1990"),
+        ]
         sel = select_birthday_people(rows, date(2026, 10, 29))
         text = build_greeting(sel.people, DEFAULT_TEMPLATE)
         assert text == "🎂 С днём рождения, Иван Иванов, Мария П.! Сегодня ваш день!"

@@ -32,7 +32,9 @@ class StructLog:
 
     @staticmethod
     def _emit(level: str, message: str) -> None:
-        print(json.dumps({"severity": level, "message": message}, ensure_ascii=False), file=sys.stdout)
+        print(
+            json.dumps({"severity": level, "message": message}, ensure_ascii=False), file=sys.stdout
+        )
 
 
 def moscow_today() -> date:
@@ -93,7 +95,12 @@ def build_oidc_verifier() -> Callable[[str | None], bool]:
     sa_email = os.environ.get("OIDC_SA_EMAIL", "").strip()
 
     def verify(authorization: str | None) -> bool:
-        if not audience or not sa_email or not authorization or not authorization.startswith("Bearer "):
+        if (
+            not audience
+            or not sa_email
+            or not authorization
+            or not authorization.startswith("Bearer ")
+        ):
             return False
         token = authorization.removeprefix("Bearer ").strip()
         try:

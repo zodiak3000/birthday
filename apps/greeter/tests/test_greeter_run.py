@@ -122,7 +122,11 @@ class TestOrderAndSafety:
         assert store.marked == []  # sentMarks не записаны при ошибке отправки
 
     def test_greeter_logs_warnings_for_bad_rows_without_interrupting(self) -> None:
-        rows = [ivan(), SheetRow(name="Битый", birth="31.04.1990"), SheetRow(name="  ", birth="08.12.1990")]
+        rows = [
+            ivan(),
+            SheetRow(name="Битый", birth="31.04.1990"),
+            SheetRow(name="  ", birth="08.12.1990"),
+        ]
         store, sender, log = FakeStore(rows), FakeSender(), FakeLog()
         result = Greeter(store, sender, make_config(), log).run(TODAY)
         assert result.outcome is RunOutcome.SENT  # валидный именинник всё равно поздравлен

@@ -1,6 +1,7 @@
 """Спецификация SPEC-001: конфиг из env (решения 12/16, старт с понятной ошибкой)."""
 
 import pytest
+
 from birthday_bot.config import Config, ConfigError
 
 VALID_ENV = {

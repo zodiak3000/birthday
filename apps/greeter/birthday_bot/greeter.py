@@ -68,7 +68,9 @@ class Greeter:
     def run(self, today: date) -> GreeterResult:
         selection = select_birthday_people(self._store.fetch_people(), today)
         for warning in selection.warnings:
-            self._log.warning(f"строка пропущена: name={warning.row_name!r} reason={warning.reason}")
+            self._log.warning(
+                f"строка пропущена: name={warning.row_name!r} reason={warning.reason}"
+            )
 
         if not selection.people:
             return GreeterResult(RunOutcome.EMPTY, warnings=selection.warnings)
