@@ -69,7 +69,7 @@ Google-таблицу к BigQuery как connected sheet подключает в
 
 | Модуль/пакет | Зачем | Публичный контракт (эскиз) |
 |---|---|---|
-| `apps/greeter/main.py` | HTTP-точка входа Cloud Function | `handle(request) -> (code, body)`; проверка OIDC Scheduler'а |
+| `apps/greeter/main.py` | HTTP-точка входа Cloud Function | `handle(request) -> (body, code)` (Flask-вью); OIDC-проверка Scheduler'а fail-closed |
 | `apps/greeter/birthday_bot/core.py` | pure-логика без I/O | `select_birthday_people(rows: list[SheetRow], today: date) -> Selection(people, warnings)`; `build_greeting(people, template) -> str`; `person_key(full_name, birth) -> str` |
 | `apps/greeter/birthday_bot/store.py` | SQL к BigQuery | `fetch_people() -> list[SheetRow]`; `fetch_sent_keys(chat, date) -> set[str]`; `mark_sent(chat, keys, date)` |
 | `apps/greeter/birthday_bot/telegram.py` | Bot API | `send_message(chat_id, text)` (httpx, токен из Secret Manager) |
@@ -150,7 +150,7 @@ CREATE TABLE IF NOT EXISTS `myzendev.birthday.sent_marks` (
 - [x] 001.2 BigQuery-слой `store.py` + `config.py`: SQL-константы (единственное место),
       google-cloud-bigquery обёртки, fake-клиент для тестов, env-валидация Config.
       Критерии: приёмка 2; dry-run SQL на демо-датасете (команда в README).
-- [ ] 001.3 Telegram-слой `telegram.py` (httpx, Secret Manager) + `main.py` (OIDC-проверка,
+- [x] 001.3 Telegram-слой `telegram.py` (httpx, Secret Manager) + `main.py` (OIDC-проверка,
       оркестрация send→mark, struct-логи JSON без секретов) + `requirements.txt`.
       Критерии: приёмки 3, 4.
 - [ ] 001.4 Деплой и стенд: `deploy.sh` (gcloud: SA с ролями `bigquery.user` +
